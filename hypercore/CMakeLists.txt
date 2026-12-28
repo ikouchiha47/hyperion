@@ -14,16 +14,14 @@ set(INSTALL_EXAMPLEDIR "${INSTALL_EXAMPLESDIR}/hypercore/dist")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick WebEngineQuick WebEngineCore)
-qt_standard_project_setup(REQUIRES 6.8)
+qt_standard_project_setup(REQUIRES 6.4)
 
 qt_add_executable(hyperion
     resources.qrc
-    thieflite.h
-    thieflite.cpp
     main.cpp
     utils.h
     interceptor.h
-    interceptor.cpp 
+    interceptor.cpp
     tiler.h
     tiler.cpp
     tabmanager.h
@@ -50,23 +48,7 @@ set_target_properties(hyperion PROPERTIES
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE QT_MESSAGELOGCONTEXT)
 
-set(TFLITE_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/../thparty/include" CACHE PATH "Directory that contains external libraries")
-
-set(TFLITE_LIB_DIR "${CMAKE_SOURCE_DIR}/../thparty/include/lib/linux_64")
-
-# Include directories for TensorFlow Lite
-include_directories(
-    ${TFLITE_INCLUDE_DIR}
-    ${TFLITE_INCLUDE_DIR}/tensorflow/lite
-    ${TFLITE_INCLUDE_DIR}/tensorflow/compiler
-    ${TFLITE_INCLUDE_DIR}/flatbuffers
-)
-
-# Link the TensorFlow Lite shared library
-link_directories(${TFLITE_LIB_DIR})
-
 target_link_libraries(hyperion PUBLIC
-    ${TFLITE_LIB_DIR}/libtensorflowlite.so
     Qt::Core
     Qt::Gui
     Qt::Qml
