@@ -10,53 +10,61 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install Qt 6 build dependencies
+      - name: Install lean Qt 6 + WebKitGTK build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake g++ pkg-config \
             qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
-            qt6-webengine-dev qt6-5compat-dev \
-            qml6-module-qtquick qml6-module-qtquick-controls \
-            qml6-module-qtquick-layouts qml6-module-qtquick-window \
-            qml6-module-qtqml qml6-module-qtwebengine \
-            qml6-module-qt5compat-graphicaleffects \
-            libgl1-mesa-dev libxkbcommon-dev
+            libwebkit2gtk-4.1-dev libgtk-3-dev libx11-dev \
+            libgl1-mesa-dev libxkbcommon-dev \
+            qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml \
+            xvfb
       - name: Configure
-        run: cmake -S hypercore -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S lean -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 4
+      - name: Smoke test (Xvfb)
+        run: |
+          set +e
+          timeout 8 xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 build/hyperion-lean about:blank > /tmp/lean-smoke.log 2>&1
+          rc=$?
+          echo "smoke rc=$rc"
+          cat /tmp/lean-smoke.log
+          # timeout 124 means the app stayed alive; allow it
+          if [ "$rc" != "0" ] && [ "$rc" != "124" ]; then exit 1; fi
       - name: Package Linux binary
         run: |
           mkdir -p dist
-          cp build/bin/hyperion dist/hyperion
-          strip dist/hyperion || true
-          ls -lh dist/hyperion
-          tar -C dist -czf hyperion-linux-x86_64.tar.gz hyperion
+          cp build/hyperion-lean dist/hyperion-lean
+          strip dist/hyperion-lean || true
+          ls -lh dist/hyperion-lean
+          tar -C dist -czf hyperion-lean-linux-x86_64.tar.gz hyperion-lean
       - uses: actions/upload-artifact@v4
         with:
-          name: hyperion-linux-x86_64
-          path: hyperion-linux-x86_64.tar.gz
+          name: hyperion-lean-linux-x86_64
+          path: hyperion-lean-linux-x86_64.tar.gz
 
   macos:
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
-      - name: Install Qt 6
-        run: brew install qt qtwebengine qt5compat
+      - name: Install lean Qt 6
+        run: brew install qtbase qtdeclarative
       - name: Configure
         run: |
-          cmake -S hypercore -B build -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+          cmake -S lean -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase);$(brew --prefix qtdeclarative)"
       - name: Build
         run: cmake --build build --parallel 4
       - name: Deploy and package macOS app
         run: |
-          macdeployqt build/hyperion.app -qmldir=hypercore/qml -always-overwrite
-          codesign --force --deep --sign - build/hyperion.app
-          ditto -c -k --keepParent build/hyperion.app hyperion-macos-arm64.zip
-          du -sh build/hyperion.app hyperion-macos-arm64.zip
+          MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt"
+          "$MACDEPLOYQT" build/hyperion-lean.app -qmldir=lean/qml -always-overwrite
+          codesign --force --deep --sign - build/hyperion-lean.app
+          ditto -c -k --keepParent build/hyperion-lean.app hyperion-lean-macos-arm64.zip
+          du -sh build/hyperion-lean.app hyperion-lean-macos-arm64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: hyperion-macos-arm64
-          path: hyperion-macos-arm64.zip
+          name: hyperion-lean-macos-arm64
+          path: hyperion-lean-macos-arm64.zip
