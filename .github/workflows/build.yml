@@ -58,10 +58,11 @@ jobs:
             -DCMAKE_PREFIX_PATH="$(brew --prefix)"
       - name: Build
         run: cmake --build build --parallel 4
-      - name: Deploy and package macOS app
+      - name: Deploy, trim and package macOS app
         run: |
           MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt"
-          "$MACDEPLOYQT" build/hyperion-lean.app -qmldir=lean/qml -always-overwrite
+          "$MACDEPLOYQT" build/hyperion-lean.app -qmldir=lean/qml -always-overwrite -no-codesign
+          python3 lean/scripts/trim_macos.py build/hyperion-lean.app
           codesign --force --deep --sign - build/hyperion-lean.app
           ditto -c -k --keepParent build/hyperion-lean.app hyperion-lean-macos-arm64.zip
           du -sh build/hyperion-lean.app hyperion-lean-macos-arm64.zip
