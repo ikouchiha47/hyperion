@@ -55,7 +55,7 @@ jobs:
       - name: Configure
         run: |
           cmake -S lean -B build -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase);$(brew --prefix qtdeclarative)"
+            -DCMAKE_PREFIX_PATH="$(brew --prefix)"
       - name: Build
         run: cmake --build build --parallel 4
       - name: Deploy and package macOS app
