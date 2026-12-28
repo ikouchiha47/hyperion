@@ -6,6 +6,8 @@
 #include <QTimer>
 #include <QDebug>
 
+// Qt's `signals` macro conflicts with GTK/GIO struct fields named `signals`.
+#undef signals
 #include <gtk/gtk.h>
 #include <gdk/gdkx.h>
 #include <webkit2/webkit2.h>
